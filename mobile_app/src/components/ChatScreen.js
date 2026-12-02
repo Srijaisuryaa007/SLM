@@ -451,22 +451,22 @@ export default function ChatScreen() {
       return;
     }
 
-    // Case A: High-precision textbook exercise or direct hit
-    if (ragResult && ragResult.isDirectQA) {
+    // Case A: Book-back self-practice exercise meant for the student
+    if (ragResult && ragResult.isBookBackExercise) {
       const botMsg = {
         id: botMsgId,
         role: 'assistant',
         isQuestionPicker: false,
-        text: ragResult.answer,
-        structured: ragResult.structured,
-        fact: `Book Page ${ragResult.page}: "${ragResult.evidence}"`,
+        text: ragResult.message,
+        structured: null,
+        fact: null,
       };
       setMessages((prev) => [...prev, botMsg]);
       setLoading(false);
       return;
     }
 
-    // Case B: Freeform question - Semantic Vector RAG search -> feed top chunks to on-device SLM
+    // Case B: Pure Vector RAG - Embed question -> Cosine similarity over textbook chunks -> Qwen 0.5B SLM
     let excerpt = ragResult ? ragResult.chunk : null;
     let pageNo = ragResult ? ragResult.page : null;
 

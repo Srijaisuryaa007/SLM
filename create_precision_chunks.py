@@ -63,8 +63,17 @@ for p in pages:
     cleaned = clean_text(raw_text)
     unit_id, unit_title, topic_code, lesson_type, default_kw = determine_unit_info(page_no, cleaned)
 
-    # Split text into natural sentences
-    sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', cleaned) if len(s.strip()) > 15]
+    # Split text into natural sentences and exclude blank book-back exercise lines
+    raw_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', cleaned) if len(s.strip()) > 15]
+    sentences = [
+        s for s in raw_sentences
+        if '___' not in s
+        and not any(ex in s.lower() for ex in [
+            'match the following', 'fill in the blanks', 'rearrange the following',
+            'choose the correct answer', 'based on your understanding of the',
+            'complete the summary', 'using a dictionary'
+        ])
+    ]
     if not sentences:
         continue
 
