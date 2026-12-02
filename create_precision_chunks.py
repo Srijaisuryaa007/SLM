@@ -108,3 +108,4 @@ for top, count in topic_counts.items():
 with open('mobile_app/assets/chunks.json', 'w', encoding='utf-8') as f:
     json.dump(chunks, f, indent=2, ensure_ascii=False)
 print("Saved to mobile_app/assets/chunks.json!")
+

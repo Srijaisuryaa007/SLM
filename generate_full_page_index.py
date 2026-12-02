@@ -108,3 +108,4 @@ with open('mobile_app/assets/page_index.json', 'w', encoding='utf-8') as f:
     json.dump(full_page_index, f, indent=2, ensure_ascii=False)
 
 print("Saved updated mobile_app/assets/page_index.json successfully!")
+
