@@ -119,8 +119,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/heads/main') || startsWith(github.ref, 'refs/heads/master')
         with:
-          tag_name: v3.0
-          name: English Class 9 AI Assistant v3.0 (Full On-Device Vector RAG + Qwen 0.5B)
+          tag_name: v3.1
+          name: English Class 9 AI Assistant v3.1 (Pure Vector RAG + Biography & Typo Fix)
           body: |
             ### 📱 English Class 9 AI Assistant (Full Vector RAG + Qwen 2.5 0.5B) - v3.0
 

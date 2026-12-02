@@ -3,9 +3,9 @@ import time
 import os
 import sys
 
-TAG = "v3.0"
+TAG = "v3.1"
 URL = f"https://github.com/Srijaisuryaa007/SLM/releases/download/{TAG}/BrightPath-Qwen-Offline.apk"
-APK_OUT = "BrightPath-v3.0.apk"
+APK_OUT = "BrightPath-v3.1.apk"
 
 def check_url_ready():
     res = subprocess.run(["curl.exe", "-sI", f"https://github.com/Srijaisuryaa007/SLM/releases/tag/{TAG}"], capture_output=True, text=True)

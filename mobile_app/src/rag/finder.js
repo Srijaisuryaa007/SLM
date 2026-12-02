@@ -136,19 +136,37 @@ export function findFact(question) {
 
   const qWords = getWords(question);
   if (qWords.length === 0) return null;
+  const qLower = question.toLowerCase();
+  const isWhoOrAbout = /\b(who|about|author|intro|introduction|born|biography)\b/i.test(qLower);
 
   let bestChunk = null;
   let bestChunkScore = 0;
 
   for (const ch of chunks) {
-    const chWordSet = new Set(ch.keywords || []);
-    let matchCount = 0;
-    for (const qw of qWords) {
-      if (chWordSet.has(qw)) matchCount++;
-    }
-    if (matchCount === 0) continue;
+    const chTextLower = (ch.text || "").toLowerCase();
+    const chTextWords = getWords(chTextLower);
+    const chTextWordSet = new Set(chTextWords);
+    const chKwSet = new Set(ch.keywords || []);
 
-    const score = matchCount * 2.0;
+    let score = 0;
+    for (const qw of qWords) {
+      if (chTextWordSet.has(qw)) {
+        score += 4.0;
+      } else if (qw.length >= 5 && chTextWords.some((tw) => tw.slice(0, 5) === qw.slice(0, 5))) {
+        // Fuzzy prefix match for minor typos like "tendulakr" -> "tendulkar"
+        score += 3.0;
+      } else if (chKwSet.has(qw)) {
+        score += 1.0;
+      }
+    }
+
+    if (score === 0) continue;
+
+    // Boost biography / "About the author" chunks for "who is ..." / "intro" queries
+    if (isWhoOrAbout && chTextLower.includes("about the author")) {
+      score += 8.0;
+    }
+
     if (score > bestChunkScore) {
       bestChunkScore = score;
       bestChunk = ch;

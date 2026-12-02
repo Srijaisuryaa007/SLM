@@ -63,12 +63,14 @@ for p in pages:
     cleaned = clean_text(raw_text)
     unit_id, unit_title, topic_code, lesson_type, default_kw = determine_unit_info(page_no, cleaned)
 
-    # Split text into natural sentences and exclude blank book-back exercise lines
+    # Split text into natural sentences and exclude blank book-back exercise lines & Warm Up prompts
     raw_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', cleaned) if len(s.strip()) > 15]
     sentences = [
         s for s in raw_sentences
         if '___' not in s
+        and not s.lower().startswith('warm up')
         and not any(ex in s.lower() for ex in [
+            'think of what you would like to do in future', 'fill in the spaces',
             'match the following', 'fill in the blanks', 'rearrange the following',
             'choose the correct answer', 'based on your understanding of the',
             'complete the summary', 'using a dictionary'
