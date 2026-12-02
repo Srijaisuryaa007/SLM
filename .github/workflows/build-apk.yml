@@ -66,12 +66,14 @@ jobs:
           print('noCompress gguf added to build.gradle.')
           "
 
-      - name: Download Qwen 2.5 0.5B GGUF Model (~390 MB) into App Assets
+      - name: Download Qwen 2.5 0.5B & MiniLM Embedding GGUF Models into App Assets
         run: |
           mkdir -p BrightPathApp/android/app/src/main/assets
           curl -L -o BrightPathApp/android/app/src/main/assets/model.gguf \
             https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
-          ls -lh BrightPathApp/android/app/src/main/assets/model.gguf
+          curl -L -o BrightPathApp/android/app/src/main/assets/embed_model.gguf \
+            https://huggingface.co/leliuga/all-MiniLM-L6-v2-GGUF/resolve/main/all-MiniLM-L6-v2.Q8_0.gguf
+          ls -lh BrightPathApp/android/app/src/main/assets/*.gguf
 
       - name: Install App Dependencies & llama.rn
         working-directory: BrightPathApp
@@ -117,24 +119,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/heads/main') || startsWith(github.ref, 'refs/heads/master')
         with:
-          tag_name: v2.4
-          name: English Class 9 AI Assistant v2.4 (All Book-Back & End-of-Lesson Exercises)
+          tag_name: v3.0
+          name: English Class 9 AI Assistant v3.0 (Full On-Device Vector RAG + Qwen 0.5B)
           body: |
-            ### 📱 English Class 9 AI Assistant (Qwen 2.5 0.5B SLM) - v2.4
+            ### 📱 English Class 9 AI Assistant (Full Vector RAG + Qwen 2.5 0.5B) - v3.0
 
-            - **Zero 'Not mentioned in the book' Errors**: Relaxed domain search filters and neural prompt safeguards ensure every textbook exercise question is answered directly with textbook grounding.
-            - **All End-of-Lesson Exercises Answered**:
-              - **Stopping by Woods on a Snowy Evening (Page 20)**: Summary 14 fill-in-the-blanks, rhyme schemes (`aaba bbcb ccdc dddd`), poetic devices, and stanza comprehension.
-              - **The Fun They Had (Page 47-48)**: Character identification, 13-clue paragraph completion, and sentence completions.
-              - **A Poison Tree (Page 40-41)**: Summary 5 blanks, apple significance, foe outstretched, and rhyme scheme `aabb`.
-              - **On Killing a Tree (Page 77-78)**: Summary blanks, anchoring earth, bleeding bark, and root uprooting.
-              - **Earthquake (Page 86)**: 5 fill-in-the-blanks (Brij, 670 villages, school books, makeshift hospital, 116 hours), MCQs, and character lines.
-              - **The Cat and the Pain-Killer (Page 113-114)**: Sentence rearrangement 1-8 sequence (`5, 8, 1, 7, 3, 4, 6, 2`), 12-word summary box blanks, short Q&A, and American slang table.
-              - **Old Man River (Page 59-61)**: MCQs (`a, b, c, d`), 10-character matching table, and dictionary synonyms/antonyms.
-              - **Seventeen Oranges (Page 93-97)**: Synonyms MCQs, Antonyms MCQs, Nicholas Scotti MCQs, and phrasal verbs dictionary meanings.
-              - **Water – The Elixir of Life (Page 118-122)**: Complete in-text margin questions (all 15 items).
-            - **Interactive Directory & Direct Answer Cards**: Direct answer banners, green badges, option cards, and page citations.
-            - **100% Offline Standalone APK**: Pre-bundled JavaScript and Qwen 0.5B GGUF model (~688 MB).
+            - **Full On-Device Semantic Vector RAG**:
+              - Bundled `all-MiniLM-L6-v2` (GGUF) embedding model + 1,137 precomputed 384-dim textbook chunk vectors (`vector_store.json`, exported from `book_rag.db` SQLite Vector DB).
+              - User questions are embedded offline on-device via `llama.rn`, matched via cosine similarity against all 1,137 chunks, and the top-2 semantic passages are fed into Qwen 2.5 0.5B (`n_ctx: 1024`).
+            - **100% Textbook Coverage**: All end-of-lesson exercises, MCQs (`a, b, c, d`), fill-in-the-blanks, matching tables, and freeform paraphrased questions.
           files: ./BrightPath-Qwen-Offline.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -38,7 +38,7 @@ def patch_llama():
       if (!checkF.isAbsolute() || !checkF.exists()) {
         String assetName = checkF.getName();
         File destF = new File(reactContext.getFilesDir(), assetName);
-        if (!destF.exists() || destF.length() < 100000000L) {
+        if (!destF.exists() || destF.length() < 10000000L) {
           Log.i("RNLlama", "Auto-extracting model asset: " + assetName);
           java.io.InputStream in = reactContext.getAssets().open(assetName);
           java.io.OutputStream out = new java.io.FileOutputStream(destF);

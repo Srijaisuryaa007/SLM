@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { initLlama } from 'llama.rn';
 import { findFact } from '../rag/finder';
+import { searchVectorStore } from '../rag/vectorSearch';
 import { buildChatML } from '../prompt/prompt';
 
 /**
@@ -296,6 +297,7 @@ export default function ChatScreen() {
   const [isModelReady, setIsModelReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const llamaContext = useRef(null);
+  const embedContext = useRef(null);
   const flatListRef = useRef(null);
 
   useEffect(() => {
@@ -323,7 +325,7 @@ export default function ChatScreen() {
               {
                 model: candidate,
                 is_model_asset: candidate === 'model.gguf',
-                n_ctx: 512,
+                n_ctx: 1024,
                 n_threads: 2,
                 n_gpu_layers: 0,
                 use_mlock: false,
@@ -345,8 +347,49 @@ export default function ChatScreen() {
 
         if (isMounted) {
           llamaContext.current = ctx;
+          setStatusText('Loading Vector Embedder...');
+        }
+
+        // Load on-device MiniLM GGUF embedding model for semantic Vector RAG
+        try {
+          const embedCandidates =
+            Platform.OS === 'android'
+              ? [
+                  '/data/user/0/com.brightpathapp/files/embed_model.gguf',
+                  '/data/data/com.brightpathapp/files/embed_model.gguf',
+                  'embed_model.gguf',
+                ]
+              : ['embed_model.gguf'];
+
+          for (const ec of embedCandidates) {
+            try {
+              const eCtx = await initLlama({
+                model: ec,
+                is_model_asset: ec === 'embed_model.gguf',
+                embedding: true,
+                embd_normalize: 2,
+                n_ctx: 512,
+                n_threads: 2,
+                n_gpu_layers: 0,
+                use_mlock: false,
+              });
+              if (eCtx) {
+                if (isMounted) embedContext.current = eCtx;
+                break;
+              }
+            } catch (_) {}
+          }
+        } catch (embInitErr) {
+          console.warn('Embedder init notice:', embInitErr);
+        }
+
+        if (isMounted) {
           setIsModelReady(true);
-          setStatusText('Offline English AI Ready (Qwen 0.5B)');
+          setStatusText(
+            embedContext.current
+              ? 'Offline Vector RAG + Qwen 0.5B Ready'
+              : 'Offline English AI Ready (Qwen 0.5B)'
+          );
         }
       } catch (err) {
         console.warn('Llama init notice:', err);
@@ -363,6 +406,11 @@ export default function ChatScreen() {
       if (llamaContext.current) {
         try {
           llamaContext.current.release();
+        } catch (_) {}
+      }
+      if (embedContext.current) {
+        try {
+          embedContext.current.release();
         } catch (_) {}
       }
     };
@@ -418,9 +466,28 @@ export default function ChatScreen() {
       return;
     }
 
-    // Case B: Freeform question - Search story excerpt & feed to on-device SLM
-    const excerpt = ragResult ? ragResult.chunk : null;
-    const pageNo = ragResult ? ragResult.page : null;
+    // Case B: Freeform question - Semantic Vector RAG search -> feed top chunks to on-device SLM
+    let excerpt = ragResult ? ragResult.chunk : null;
+    let pageNo = ragResult ? ragResult.page : null;
+
+    if (embedContext.current) {
+      try {
+        const embRes = await embedContext.current.embedding(questionText, { embd_normalize: 2 });
+        if (embRes && embRes.embedding && embRes.embedding.length > 0) {
+          const topChunks = searchVectorStore(embRes.embedding, 2);
+          if (topChunks && topChunks.length > 0) {
+            pageNo = topChunks[0].page;
+            excerpt = topChunks
+              .map((c) => `[Book Page ${c.page} - ${c.unit}]: ${c.text}`)
+              .join('\n\n')
+              .slice(0, 1200);
+          }
+        }
+      } catch (embErr) {
+        console.warn('Vector embedding fallback:', embErr);
+      }
+    }
+
     const citation = excerpt
       ? `Book Page ${pageNo}: "${excerpt.slice(0, 160)}..."`
       : null;
